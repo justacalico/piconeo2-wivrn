@@ -162,11 +162,6 @@ public:
 	wivrn_session_pico * session = nullptr;
 	std::atomic<int64_t> time_offset_ns{0};
 
-	XrFovf eye_fov[2]{
-		XrFovf{-0.8814f, 0.8814f, 0.8814f, -0.8814f},
-		XrFovf{-0.8814f, 0.8814f, 0.8814f, -0.8814f},
-	};
-
 	void start();
 	void stop();
 

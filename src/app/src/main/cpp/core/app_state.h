@@ -52,7 +52,7 @@ extern std::atomic<bool>   gWivrnRecenterReq;   // one-shot button flag
 // the server to have foveation enabled.
 extern std::atomic<bool>   gWivrnEyeFoveation;
 // Raised by the settings callback / streaming start-stop to request the render
-// thread re-send the override_foveation_center packet.
+// thread re-send the foveation packet.
 extern std::atomic<bool>   gEyeFoveationDirty;
 
 // Foveated encoding master switch. When false, caps.foveated_encoding is set

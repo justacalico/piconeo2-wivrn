@@ -118,5 +118,5 @@ public:
 		const wivrn::from_headset::feedback & feedback,
 		const wivrn::to_headset::video_stream_data_shard::view_info_t & view_info);
 
-	static void supported_codecs(std::vector<wivrn::video_codec> & result);
+	static void supported_codecs(std::vector<wivrn::video_codec_capability> & result);
 };
