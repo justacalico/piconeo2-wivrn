@@ -961,6 +961,13 @@ void pico_native_tracker::transmit_tracking(int64_t headset_ns)
 	} catch (std::exception & e) {
 		spdlog::warn("transmit_tracking: send failed: {}", e.what());
 	}
+
+	// Protocol v2 foveation: per-eye view angles, refreshed with every pose.
+	try {
+		session->send_control(from_headset::foveation{.angles = computeFoveationAngles()});
+	} catch (std::exception & e) {
+		spdlog::warn("transmit_tracking: foveation send failed: {}", e.what());
+	}
 }
 
 void pico_native_tracker::transmit_inputs(int64_t headset_ns)
@@ -1011,9 +1018,9 @@ void pico_native_tracker::transmit_inputs(int64_t headset_ns)
 			add(c, 2, device_id::LEFT_THUMBSTICK_X, touch_x);
 			add(c, 3, device_id::LEFT_THUMBSTICK_Y, touch_y);
 			add(c, 4, device_id::LEFT_THUMBSTICK_CLICK, cs[c].thumbstick_click ? 1.0f : 0.0f);
-			add(c, 5, device_id::X_CLICK, cs[c].button_a ? 1.0f : 0.0f);
-			add(c, 6, device_id::Y_CLICK, cs[c].button_b ? 1.0f : 0.0f);
-			add(c, 7, device_id::MENU_CLICK, cs[c].menu ? 1.0f : 0.0f);
+			add(c, 5, device_id::LEFT_X_CLICK, cs[c].button_a ? 1.0f : 0.0f);
+			add(c, 6, device_id::LEFT_Y_CLICK, cs[c].button_b ? 1.0f : 0.0f);
+			add(c, 7, device_id::LEFT_MENU_CLICK, cs[c].menu ? 1.0f : 0.0f);
 			add(c, 8, device_id::LEFT_SQUEEZE_VALUE, squeeze);
 			add(c, 9, device_id::LEFT_SQUEEZE_CLICK, squeeze);
 		}
@@ -1026,7 +1033,7 @@ void pico_native_tracker::transmit_inputs(int64_t headset_ns)
 			add(c, 4, device_id::RIGHT_THUMBSTICK_CLICK, cs[c].thumbstick_click ? 1.0f : 0.0f);
 			add(c, 5, device_id::A_CLICK, cs[c].button_a ? 1.0f : 0.0f);
 			add(c, 6, device_id::B_CLICK, cs[c].button_b ? 1.0f : 0.0f);
-			add(c, 7, device_id::SYSTEM_CLICK, cs[c].menu ? 1.0f : 0.0f);
+			add(c, 7, device_id::RIGHT_SYSTEM_CLICK, cs[c].menu ? 1.0f : 0.0f);
 			add(c, 8, device_id::RIGHT_SQUEEZE_VALUE, squeeze);
 			add(c, 9, device_id::RIGHT_SQUEEZE_CLICK, squeeze);
 		}

@@ -2,6 +2,7 @@
 // Neo 2 EYE eye-tracking: read the Pico eye service and build OpenXR eye-gaze poses.
 #include <openxr/openxr.h>      // XrPosef
 #include "math3d.h"             // Quat
+#include <array>
 #include <atomic>
 
 // Atomic: written on the tracking thread and eye-mode worker, read on the render
@@ -42,3 +43,8 @@ extern std::atomic<float> gGazeYaw;
 inline void initEyeTracking() { initEyeTrackingMode(); }
 inline void setEyeTrackingStreaming(bool streaming) { applyServerEyeTracking(streaming); }
 void pollEyeGaze();
+
+// Per-eye foveation view-angles (radians) for the WiVRn v2 protocol. Uses the
+// live gaze direction on EYE hardware when the user preference allows it,
+// otherwise the fixed 1m/10deg-below-horizontal center.
+std::array<XrVector2f, 2> computeFoveationAngles();

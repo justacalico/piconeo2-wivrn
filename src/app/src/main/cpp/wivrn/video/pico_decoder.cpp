@@ -645,7 +645,7 @@ void pico_video_decoder::on_image_available(AImageReader * reader)
 		on_frame_decoded(frame);
 }
 
-void pico_video_decoder::supported_codecs(std::vector<wivrn::video_codec> & result)
+void pico_video_decoder::supported_codecs(std::vector<wivrn::video_codec_capability> & result)
 {
 	for (auto codec : {wivrn::video_codec::h265, wivrn::video_codec::h264})
 	{
@@ -654,7 +654,7 @@ void pico_video_decoder::supported_codecs(std::vector<wivrn::video_codec> & resu
 		if (mc)
 			AMediaCodec_delete(mc);
 		if (supported)
-			result.push_back(codec);
+			result.push_back({.codec = codec, .supports_10bit = codec == wivrn::video_codec::h265});
 		spdlog::info("Video codec {}: {}supported", (int)codec, supported ? "" : "NOT ");
 	}
 }

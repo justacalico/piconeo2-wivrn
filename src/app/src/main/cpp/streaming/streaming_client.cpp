@@ -495,30 +495,20 @@ void streaming_client::send_bitrate_change(int mbps)
 	spdlog::info("send_bitrate_change: {} Mbps", mbps);
 }
 
-void streaming_client::send_eye_foveation_override()
+void streaming_client::send_foveation_angles()
 {
 	if (!session)
 		return;
 
-	// Only meaningful on EYE hardware. On non-EYE units there is no gaze to
-	// track and the server already falls back to a fixed center, so skip the
-	// packet to avoid confusing the server's override state.
-	if (!gEyeSupported.load())
-		return;
-
-	bool want_eye = gWivrnEyeFoveation.load();
-	from_headset::override_foveation_center pkt{};
-	pkt.enabled = !want_eye;   // server: enabled=true => use the fixed center we send
-	// Defaults mirror the WiVRn server's natural-gaze fallback (see
-	// wivrn_foveation.cpp: 10 deg below horizontal, 1 m convergence). Sent
-	// only when the override is active; the server ignores them otherwise.
-	pkt.pitch    = -10.0f * (float)M_PI / 180.0f;
-	pkt.distance = 1.0f;
-	session->send_control(pkt);
-	ALOGI("send_eye_foveation_override: eye_tracked=%d (server override=%s)",
-	      want_eye ? 1 : 0, pkt.enabled ? "fixed" : "gaze");
-	spdlog::info("send_eye_foveation_override: eye_tracked={} (server override={})",
-	             want_eye, pkt.enabled ? "fixed" : "gaze");
+	// WiVRn protocol v2: the client computes the per-eye foveation center and
+	// sends it as view angles. computeFoveationAngles picks live gaze on EYE
+	// hardware or the fixed 1m/-10deg center otherwise.
+	auto angles = computeFoveationAngles();
+	session->send_control(from_headset::foveation{.angles = angles});
+	ALOGI("send_foveation_angles: eye0=(%0.4f,%0.4f) eye1=(%0.4f,%0.4f)",
+	      (double)angles[0].x, (double)angles[0].y, (double)angles[1].x, (double)angles[1].y);
+	spdlog::info("send_foveation_angles: eye0=({:.4f},{:.4f}) eye1=({:.4f},{:.4f})",
+	             angles[0].x, angles[0].y, angles[1].x, angles[1].y);
 }
 
 void streaming_client::network_loop()
@@ -827,8 +817,7 @@ void streaming_client::send_headset_info()
 		info.microphone ? "yes" : "no",
 		info.speaker ? "yes" : "no");
 
-	info.fov[0] = eye_fov[0];
-	info.fov[1] = eye_fov[1];
+	info.battery_status = true;
 
 	info.hand_tracking = false;
 	info.eye_gaze = gEyeSupported.load();
@@ -845,12 +834,13 @@ void streaming_client::send_headset_info()
 	info.bit_depth = 10;
 
 	{
-		std::vector<wivrn::video_codec> codecs;
+		std::vector<wivrn::video_codec_capability> codecs;
 		pico_video_decoder::supported_codecs(codecs);
 		info.supported_codecs = codecs;
 	}
 	if (info.supported_codecs.empty())
-		info.supported_codecs = {h264, h265};
+		info.supported_codecs = {{.codec = h264, .supports_10bit = false},
+		                         {.codec = h265, .supports_10bit = true}};
 
 	info.system_name = "Pico Neo2";
 	info.language = "en";

@@ -75,13 +75,14 @@ TEST(packets, from_headset_headset_info)
 	hi.settings.fps_divider = 2;
 	hi.speaker = fh::headset_info_packet::audio_description{2, 48000};
 	hi.microphone = std::nullopt;
-	hi.fov[0] = {-0.9f, 0.9f, -1.0f, 1.0f};
+	hi.battery_status = true;
 	hi.hand_tracking = true;
 	hi.eye_gaze = true;
 	hi.face_tracking = fh::face_type::htc;
 	hi.body_tracking = fh::body_type::meta;
 	hi.num_generic_trackers = 3;
-	hi.supported_codecs = {video_codec::h264, video_codec::h265};
+	hi.supported_codecs = {{.codec = video_codec::h264, .supports_10bit = false},
+	                      {.codec = video_codec::h265, .supports_10bit = true}};
 	hi.bit_depth = 10;
 	hi.system_name = "Pico Neo 2";
 	hi.language = "en";
@@ -126,12 +127,13 @@ TEST(packets, from_headset_feedback_and_state)
 	ts.response = 222;
 	variant_rt<fh::packets>(ts);
 
-	variant_rt<fh::packets>(fh::battery{.charge = 0.5f, .present = true, .charging = true});
+	variant_rt<fh::packets>(fh::battery{.device = device_id::HEAD, .charge = 0.5f, .charging = true});
+	variant_rt<fh::packets>(fh::battery{.device = device_id::LEFT_CONTROLLER});
 	variant_rt<fh::packets>(fh::refresh_rate_changed{.from = 60.f, .to = 90.f});
 	variant_rt<fh::packets>(fh::session_state_changed{.state = XR_SESSION_STATE_FOCUSED});
 	variant_rt<fh::packets>(fh::user_presence_changed{.present = true, .change_time = 77});
 	variant_rt<fh::packets>(fh::stream_tab_changed{.tab = stream_tab::settings});
-	variant_rt<fh::packets>(fh::override_foveation_center{.enabled = true, .pitch = 0.3f, .distance = 1.5f});
+	variant_rt<fh::packets>(fh::foveation{.angles = {{{0.1f, -0.2f}, {-0.3f, 0.4f}}}});
 }
 
 TEST(packets, from_headset_tracking_all_face_variants)

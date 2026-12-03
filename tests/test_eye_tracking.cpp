@@ -272,3 +272,63 @@ TEST(eye_tracking, poll_gaze_up_vector)
 	CHECK(std::abs(gGazePitch.load() - M_PI_2) < 1e-5f);
 	CHECK(!gEyeOpennessValid.load());
 }
+
+TEST(eye_tracking, foveation_fixed_center_without_eye)
+{
+	gEyeSupported.store(false);
+	gWivrnEyeFoveation.store(true);
+	gGazeValid.store(true);
+	gSoftIpdMm.store(64.0f);
+	auto a = computeFoveationAngles();
+	const float ipd = 0.064f;
+	CHECK_NEAR(a[0].x, std::atan2(ipd * 0.5f, 1.0f), 1e-5f);
+	CHECK_NEAR(a[1].x, -std::atan2(ipd * 0.5f, 1.0f), 1e-5f);
+	CHECK_NEAR(a[0].y, -10.0f * M_PI / 180.0f, 1e-5f);
+	CHECK_NEAR(a[1].y, -10.0f * M_PI / 180.0f, 1e-5f);
+}
+
+TEST(eye_tracking, foveation_gaze_tracking)
+{
+	gEyeSupported.store(true);
+	gWivrnEyeFoveation.store(true);
+	gGazeValid.store(true);
+	// Straight-ahead gaze -> identity quat, same fixed-ish result but via gaze path.
+	gGazeQuat[0].store(0.0f);
+	gGazeQuat[1].store(0.0f);
+	gGazeQuat[2].store(0.0f);
+	gGazeQuat[3].store(1.0f);
+	auto a = computeFoveationAngles();
+	CHECK_NEAR(a[0].y, 0.0f, 1e-5f);
+	CHECK_NEAR(a[1].y, 0.0f, 1e-5f);
+
+	// 30deg up gaze: q = Rx(30deg)
+	const float half = 15.0f * M_PI / 180.0f;
+	gGazeQuat[0].store(std::sin(half));
+	gGazeQuat[1].store(0.0f);
+	gGazeQuat[2].store(0.0f);
+	gGazeQuat[3].store(std::cos(half));
+	a = computeFoveationAngles();
+	CHECK_NEAR(a[0].y, 30.0f * M_PI / 180.0f, 1e-4f);
+
+	// 90deg pitch -> gimbal-lock yaw path.
+	gGazeQuat[0].store(std::sin(M_PI / 4));
+	gGazeQuat[1].store(0.0f);
+	gGazeQuat[2].store(0.0f);
+	gGazeQuat[3].store(std::cos(M_PI / 4));
+	a = computeFoveationAngles();
+	CHECK_NEAR(a[0].y, M_PI / 2, 1e-3f);
+
+	// Gaze invalid -> back to fixed center.
+	gGazeValid.store(false);
+	a = computeFoveationAngles();
+	CHECK_NEAR(a[0].y, -10.0f * M_PI / 180.0f, 1e-5f);
+
+	// User disabled eye foveation -> fixed center even with valid gaze.
+	gGazeValid.store(true);
+	gWivrnEyeFoveation.store(false);
+	a = computeFoveationAngles();
+	CHECK_NEAR(a[0].y, -10.0f * M_PI / 180.0f, 1e-5f);
+
+	gEyeSupported.store(true);
+	gWivrnEyeFoveation.store(true);
+}

@@ -70,12 +70,6 @@ struct streaming_client
 	float stats_blit_ms = 0;
 	float stats_total_latency_ms = 0;
 
-	static constexpr float k_pico_fov_half = 101.0f * 0.5f * 0.01745329252f;
-	XrFovf eye_fov[2]{
-		XrFovf{-k_pico_fov_half, k_pico_fov_half, k_pico_fov_half, -k_pico_fov_half},
-		XrFovf{-k_pico_fov_half, k_pico_fov_half, k_pico_fov_half, -k_pico_fov_half},
-	};
-
 	std::mutex tracking_mutex;
 	wivrn::to_headset::tracking_control tracking_control;
 	bool tracking_control_received = false;
@@ -200,11 +194,11 @@ struct streaming_client
 	void network_loop();
 	void reset_stream_state();
 	void send_bitrate_change(int mbps);
-	// Push the current eye-foveation preference to the server as an
-	// override_foveation_center packet. enabled=false tells the server to
-	// track the live EYE_GAZE pose; enabled=true pins the center to the
-	// supplied pitch/distance. No-op when no session is connected.
-	void send_eye_foveation_override();
+	// Push the current foveation center to the server as a foveation packet
+	// with per-eye view angles. The tracker also sends these continuously;
+	// this covers setting toggles while the head is still. No-op without a
+	// session.
+	void send_foveation_angles();
 
 	void handle_packet(wivrn::to_headset::packets & packet);
 	void handle_video_shard(wivrn::to_headset::video_stream_data_shard && shard);

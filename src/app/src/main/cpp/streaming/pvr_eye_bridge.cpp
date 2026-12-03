@@ -1,6 +1,9 @@
 #include "eye_tracking.h"
 #include "pico_sdk.h"
 #include "math3d.h"
+#include "app_state.h"
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 
@@ -55,4 +58,49 @@ void pollEyeGaze()
 		gEyeOpenness[1].store(gEyeOpen[1]);
 		gEyeOpennessValid.store(true);
 	}
+}
+
+std::array<XrVector2f, 2> computeFoveationAngles()
+{
+	constexpr float kDistance = 1.0f;
+	constexpr float kFixedPitch = -10.0f * 3.14159265358979f / 180.0f;
+
+	float yaw = 0.0f;
+	float pitch = kFixedPitch;
+
+	if (gEyeSupported.load() && gWivrnEyeFoveation.load() && gGazeValid.load())
+	{
+		const float qx = gGazeQuat[0].load();
+		const float qy = gGazeQuat[1].load();
+		const float qz = gGazeQuat[2].load();
+		const float qw = gGazeQuat[3].load();
+
+		const float sine_theta = std::clamp(-2.0f * (qy * qz - qw * qx), -1.0f, 1.0f);
+		pitch = std::asin(sine_theta);
+
+		float gaze_yaw;
+		if (std::abs(sine_theta) > 0.99999f)
+		{
+			const float scale = std::copysign(2.0f, sine_theta);
+			gaze_yaw = scale * std::atan2(-qz, qw);
+		}
+		else
+		{
+			gaze_yaw = std::atan2(2.0f * (qx * qz + qw * qy),
+			                      qw * qw - qx * qx - qy * qy + qz * qz);
+		}
+		yaw = -gaze_yaw;
+	}
+
+	const float ipd = softIpdM();
+	std::array<XrVector2f, 2> angles{};
+	for (int i = 0; i < 2; i++)
+	{
+		const float eye_x = (i == 0 ? -ipd * 0.5f : ipd * 0.5f);
+		const float target_x = kDistance * std::sin(yaw);
+		const float target_z = kDistance * std::cos(yaw);
+		angles[i].x = std::atan2(target_x - eye_x, target_z);
+		angles[i].y = pitch;
+	}
+	return angles;
 }

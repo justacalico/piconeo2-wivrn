@@ -591,8 +591,8 @@ static void sendBatteryReports() {
     // WiVRn protocol battery packet for the HMD.
     if (cap >= 0 && g_stream && g_stream->session) {
         from_headset::battery b{};
+        b.device = device_id::HEAD;
         b.charge = (float)cap / 100.0f;
-        b.present = true;
         b.charging = plugged;
         g_stream->session->send_control(b);
     }
@@ -1989,7 +1989,7 @@ void *renderThread(void *) {
                 // Push the eye-foveation preference once the stream is up so the
                 // server picks gaze-tracked or fixed-center foveation from the
                 // start (no extra round-trip after first frame).
-                if (g_stream) g_stream->send_eye_foveation_override();
+                if (g_stream) g_stream->send_foveation_angles();
             }
         } else if (!streamUp && streamWasUp) {
             // Tear the stream down fully so a reconnect rebuilds the swapchain
@@ -2506,7 +2506,7 @@ void *renderThread(void *) {
                         if (gEyeTrackReapply.exchange(false)) applyServerEyeTracking(gStreaming);
                         if (gBrightnessApply.exchange(false)) applyHmdBrightness(gBrightnessFrac.load(), env);
                         if (gEyeFoveationDirty.exchange(false) && g_stream)
-                            g_stream->send_eye_foveation_override();
+                            g_stream->send_foveation_angles();
 
                         // Draw the lobby overlay into gSwap (on top of the video).
                         if (blitFence) { glWaitSync(blitFence, 0, GL_TIMEOUT_IGNORED); glDeleteSync(blitFence); blitFence = 0; }
@@ -3017,11 +3017,11 @@ void *renderThread(void *) {
         if (gEyeTrackReapply.exchange(false)) applyServerEyeTracking(gStreaming);
         if (gBrightnessApply.exchange(false)) applyHmdBrightness(gBrightnessFrac.load(), env);
         // Eye-foveation toggle changed (or streaming just started): push the
-        // override_foveation_center packet so the server tracks gaze or pins
+        // foveation packet so the server tracks gaze or pins
         // the center accordingly. Skipped while not streaming so a lobby flip
         // doesn't spam a disconnected session.
         if (gEyeFoveationDirty.exchange(false) && gStreaming && g_stream)
-            g_stream->send_eye_foveation_override();
+            g_stream->send_foveation_angles();
 
         // Render the lobby scene (passthrough background + world-locked HUD +
         // gaze disc) into the currently-bound FBO. Shared by the HW-compositor
